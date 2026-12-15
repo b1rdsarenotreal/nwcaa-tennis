@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- Don't tell image hosts which site is showing their images; many logo
+       sites block images embedded on other websites based on that. -->
+  <meta name="referrer" content="no-referrer">
+  <title>NWCAA Tennis</title>
+  <meta name="description" content="A commissioner-style college tennis dynasty for the NWCAA, the National Women's Collegiate Athletic Association, starting in 2030: court-by-court scores, standings, RPI, polls, conference play and the national tournament through the National Championship.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;700;800&family=Barlow+Condensed:wght@600;700;800&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css?v=20261214170029">
+  <link rel="icon" type="image/svg+xml" href="img/nwcaa-mark.svg">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><img class="brand-word" src="img/nwcaa-word.svg" alt="NWCAA" title="National Women's Collegiate Athletic Association"><svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14.5" fill="#ff5f6d"/><path d="M16 1.5C9.5 9 9.5 23 16 30.5M3 13c9.5 1.5 19-1.5 26.5 6.5M6.5 26.5c5-8.5 12.5-16 23-16" fill="none" stroke="#24103d" stroke-width="1.8" stroke-linecap="round"/></svg> <span id="league-name">Tennis</span></div>
+    <div class="side-switch" id="side-switch" hidden></div>
+    <div class="season-picker" id="season-picker"></div>
+    <nav id="nav" class="nav"></nav>
+  </header>
+  <main id="app" class="app"><p class="muted">Loading…</p></main>
+  <dialog id="modal"></dialog>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script type="module" src="js/app.js?v=20261214170029"></script>
+</body>
+</html>
