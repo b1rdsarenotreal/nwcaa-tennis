@@ -94,10 +94,6 @@ here aren't ported there, or theirs here, unless the owner asks.
   has begun). Set points with each set's winner darker and a modest sets-won
   number (the owner: the score line shouldn't outsize the rest); the status
   is just FINAL, however many sets.
-- Entering a score (`editGame` in `js/ui.js`): the five pairs' columns (P1
-  to P5) take the sets each pair won (2 for the winner, 0 or 1 for the
-  loser); every flight is required, flights and sets are worked out, total
-  points are estimated when blank.
 - Invitationals: no team plays a match outside its event in the middle of
   it, away or at home (the owner's rule, Nov. 2026). In a three-team event
   the host sits out the middle day and rests; teams sitting out the first
