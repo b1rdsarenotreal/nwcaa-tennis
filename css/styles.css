@@ -1309,3 +1309,18 @@ h2, h3 { font-weight: 800; letter-spacing: .02em; }
 .sc-link { margin-left: 0; background: var(--chip); color: var(--ink); }
 .btn.sm.sc-sim { background: var(--board); color: #fff; border-color: var(--board); }
 @media (max-width: 420px) { .sc-row { grid-template-columns: 34px minmax(0, 1fr) repeat(var(--n), 20px) 22px; gap: 5px; } .sc-logo { width: 34px; height: 34px; } .sc-q { font-size: 13px; } .sc-score { font-size: 18px; } }
+
+/* Scorelines (js/scoreline.js): the box score's Scores table and the
+   editor's score boxes (the owner's ask, Dec. 2026). */
+.bx-sl { width: 100%; border-collapse: collapse; font-size: 13.5px; margin-top: 6px; font-variant-numeric: tabular-nums; }
+.bx-sl th, .bx-sl td { padding: 5px 6px; border-bottom: 1px solid var(--line); text-align: left; }
+.bx-sl th { width: 34px; color: var(--muted); font-size: 11px; font-weight: 700; }
+.bx-sl .sl-who { white-space: nowrap; }
+.bx-sl .sl-sets { text-align: right; font-family: 'Barlow Condensed', sans-serif; font-size: 16px; font-weight: 600; letter-spacing: .02em; white-space: nowrap; }
+.bx-sl tr.unf td { color: var(--muted); }
+.sl-edit { display: flex; flex-direction: column; gap: 6px; }
+.sl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 6px; }
+.sl-box { display: flex; align-items: center; gap: 6px; }
+.sl-box span { width: 24px; font-size: 11px; font-weight: 700; color: var(--muted); }
+.sl-box input { flex: 1; min-width: 0; font-variant-numeric: tabular-nums; }
+.sl-box input.bad { border-color: #d33; background: color-mix(in srgb, #d33 8%, transparent); }

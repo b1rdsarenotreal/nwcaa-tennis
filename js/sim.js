@@ -17,7 +17,7 @@
 // games won (singles and doubles), and `innings` is 7.
 // A simulation is only a suggestion — the commissioner reviews and saves it.
 
-import { rng as makeRng } from './util.js?v=20261214170029';
+import { rng as makeRng } from './util.js?v=20261214174523';
 
 export const OVR_WEIGHTS = { off: 0.4, pit: 0.3, def: 0.3 };
 const ovrExact = t => t.off * OVR_WEIGHTS.off + t.pit * OVR_WEIGHTS.pit + t.def * OVR_WEIGHTS.def;
@@ -57,27 +57,53 @@ function game(p, r) {
   }
 }
 // A tiebreak to 7, won by two; `first` serves the first point, then two each.
+// Returns the points { h, a }.
 function tiebreak(pH, pA, first, r) {
   let h = 0, a = 0, k = 0;
   for (;;) {
     const srv = (Math.floor((k + 1) / 2) % 2 === 0) ? first : (first === 'home' ? 'away' : 'home');
     const win = srv === 'home' ? r() < pH : r() >= pA;
     win ? h++ : a++; k++;
-    if ((h >= 7 || a >= 7) && Math.abs(h - a) >= 2) return h > a;
-    if (k > 60) return h > a; // never happens; a guard
+    if ((h >= 7 || a >= 7) && Math.abs(h - a) >= 2) return { h, a };
+    if (k > 60) return { h, a }; // never happens; a guard
   }
 }
 // A set to 6, a tiebreak at 6-6. pH: home's chance to win a point on its
-// serve; pA: away's on its own. Returns { home, away } games.
+// serve; pA: away's on its own. Returns { home, away } games, `seq` the games
+// in order ('h' or 'a', for stopping a match part way) and, after a
+// tiebreak, `tb` the loser's tiebreak points.
 function set(pH, pA, first, r) {
   let h = 0, a = 0, srv = first;
+  const seq = [];
   for (;;) {
     const hold = game(srv === 'home' ? pH : pA, r);
-    if ((srv === 'home') === hold) h++; else a++;
+    if ((srv === 'home') === hold) { h++; seq.push('h'); } else { a++; seq.push('a'); }
     srv = srv === 'home' ? 'away' : 'home';
-    if ((h >= 6 || a >= 6) && Math.abs(h - a) >= 2) return { home: h, away: a };
-    if (h === 6 && a === 6) return tiebreak(pH, pA, srv, r) ? { home: 7, away: 6 } : { home: 6, away: 7 };
+    if ((h >= 6 || a >= 6) && Math.abs(h - a) >= 2) return { home: h, away: a, seq };
+    if (h === 6 && a === 6) {
+      const t = tiebreak(pH, pA, srv, r);
+      seq.push(t.h > t.a ? 'h' : 'a');
+      return t.h > t.a ? { home: 7, away: 6, seq, tb: t.a } : { home: 6, away: 7, seq, tb: t.h };
+    }
   }
+}
+// A court's sets as kept on the game: [home games, away games] or, after a
+// tiebreak, [home, away, loser's tiebreak points].
+const keep = s => (s.tb != null ? [s.home, s.away, s.tb] : [s.home, s.away]);
+// The sets of a match stopped once `frac` of its games were played (the
+// dual was decided): whole sets as they were, then the one in progress.
+function cut(sets, frac) {
+  const all = sets.flatMap(s => s.seq), n = Math.max(1, Math.min(all.length - 1, Math.floor(all.length * frac)));
+  const out = [];
+  let k = 0;
+  for (const s of sets) {
+    if (k + s.seq.length <= n) { out.push(keep(s)); k += s.seq.length; continue; }
+    const part = s.seq.slice(0, n - k);
+    // A set stopped at 6-6 is in its tiebreak: shown as 6-6.
+    out.push([part.filter(x => x === 'h').length, part.filter(x => x === 'a').length]);
+    break;
+  }
+  return out;
 }
 
 export function simulateGame(homeTeam, awayTeam, game_ = {}, { seed, volatility = 1 } = {}) {
@@ -86,17 +112,23 @@ export function simulateGame(homeTeam, awayTeam, game_ = {}, { seed, volatility 
   const homeLine = Array(COURTS).fill(null), awayLine = Array(COURTS).fill(null);
   const games = { home: 0, away: 0 }, sets = { home: 0, away: 0 };
   const probs = (hs, as) => [pointProb(hs, as, !neutral, volatility), pointProb(as, hs, false, volatility)];
-  // The doubles point: three one-set matches, played until one team wins two.
-  const order = [0, 1, 2].sort(() => r() - 0.5);
-  const dw = { home: 0, away: 0 };
-  for (const k of order) {
-    if (dw.home === 2 || dw.away === 2) break;
+  // The scoreline of every court (`score`): the doubles point's three
+  // matches (`d`), then each singles match's sets (`s`); `u` marks a match
+  // stopped unfinished.
+  const score = Array.from({ length: COURTS }, () => null);
+  // The doubles point: three one-set matches; once a team has won two, the
+  // third stops where it is.
+  const dw = { home: 0, away: 0 }, dbl = [];
+  for (const k of [0, 1, 2].sort(() => r() - 0.5)) {
     const form = () => (r() - 0.5) * 6;
     const [pH, pA] = probs(dblStrength(homeTeam, k) + form(), dblStrength(awayTeam, k) + form());
     const s = set(pH, pA, r() < 0.5 ? 'home' : 'away', r);
+    if (dw.home === 2 || dw.away === 2) { dbl[k] = { s: cut([s], 0.45 + r() * 0.5), u: true }; continue; }
     games.home += s.home; games.away += s.away;
     dw[s.home > s.away ? 'home' : 'away']++;
+    dbl[k] = { s: [keep(s)] };
   }
+  score[0] = { d: dbl };
   const pts = { home: 0, away: 0 };
   const dWin = dw.home === 2 ? 'home' : 'away';
   homeLine[0] = dWin === 'home' ? 1 : 0; awayLine[0] = dWin === 'away' ? 1 : 0;
@@ -107,30 +139,37 @@ export function simulateGame(homeTeam, awayTeam, game_ = {}, { seed, volatility 
   for (let c = 1; c <= SINGLES; c++) {
     const form = () => (r() - 0.5) * 8;
     const [pH, pA] = probs(strength(homeTeam, c) + form(), strength(awayTeam, c) + form());
-    const w = { home: 0, away: 0 }, g = { home: 0, away: 0 };
+    const w = { home: 0, away: 0 }, g = { home: 0, away: 0 }, list = [];
     let first = r() < 0.5 ? 'home' : 'away';
     while (w.home < 2 && w.away < 2) {
       const s = set(pH, pA, first, r);
+      list.push(s);
       g.home += s.home; g.away += s.away;
       w[s.home > s.away ? 'home' : 'away']++;
       first = first === 'home' ? 'away' : 'home';
     }
-    results.push({ c, w, g, at: r() * (w.home + w.away === 3 ? 1.6 : 1) }); // three-setters finish later
+    results.push({ c, w, g, list, at: r() * (w.home + w.away === 3 ? 1.6 : 1) }); // three-setters finish later
   }
   results.sort((a, b) => a.at - b.at);
+  let clinchAt = null;
   for (const x of results) {
-    if (pts.home >= POINTS_TO_WIN || pts.away >= POINTS_TO_WIN) break; // clinched: the rest stop
+    if (pts.home >= POINTS_TO_WIN || pts.away >= POINTS_TO_WIN) { // clinched: the rest stop
+      score[x.c] = { s: cut(x.list, Math.min(0.97, clinchAt / x.at)), u: true };
+      continue;
+    }
     const win = x.w.home > x.w.away ? 'home' : 'away';
     homeLine[x.c] = win === 'home' ? 1 : 0; awayLine[x.c] = win === 'away' ? 1 : 0;
     pts[win]++;
     games.home += x.g.home; games.away += x.g.away;
     sets.home += x.w.home; sets.away += x.w.away;
+    score[x.c] = { s: x.list.map(keep) };
+    if (pts.home >= POINTS_TO_WIN || pts.away >= POINTS_TO_WIN) clinchAt = x.at;
   }
   return {
     homeLine, awayLine,
     home: { R: pts.home, H: sets.home, E: games.home },
     away: { R: pts.away, H: sets.away, E: games.away },
-    innings: COURTS, runRule: false,
+    innings: COURTS, runRule: false, score,
   };
 }
 

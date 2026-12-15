@@ -53,6 +53,14 @@ here aren't ported there, or theirs here, unless the owner asks.
   loser, null for a stopped court; `homeR`/`awayR` team points; `homeH`/
   `awayH` singles sets won; `homeE`/`awayE` games won. A record's `rs`/`ra`
   are team points (shown as points).
+- Scorelines (`js/scoreline.js`, the owner's ask, Dec. 2026): a dual keeps
+  every court's set scores in `g.score` (`[{ d: [three doubles matches] },
+  …six singles]`, each `{ s: [[home, away, tiebreak loser's points?]…], u }`,
+  `u` for a match stopped once the dual was won). The simulator writes them;
+  the score editor takes them typed away team first ("6-4, 3-6, 7-6(5)",
+  "unf" for a stopped match), each filling its column; the box score prints
+  them from the winner's side ("SC d. PRIN 6-2, 6-4"). Hand entries without
+  them have no `g.score`; the hub ignores it.
 - Ratings are stored as `off`, `pit`, `def` and shown as SNG (singles), DBL
   (doubles) and DEP (depth: how far the lineup falls from No. 1 to No. 6).
   OVR = 0.4/0.3/0.3.

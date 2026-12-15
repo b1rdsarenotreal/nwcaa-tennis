@@ -624,3 +624,37 @@ console.log(`${n} checks ok in ${Date.now() - t0} ms`);
   assert.deepEqual(P.pollRankMap(poll), { A: 1, B: 2, C: 2, D: 4, E: 4, F: 4, G: 7 });
   console.log('  tied poll ranks ok');
 }
+
+// Scorelines (js/scoreline.js, the owner's ask, Dec. 2026): the simulator
+// keeps every court's set scores and they agree with the line score, sets
+// and games; typed scorelines parse, check and print like a box score.
+{
+  const SL = await import('../js/scoreline.js');
+  const A = { off: 80, pit: 78, def: 76 }, B = { off: 77, pit: 79, def: 72 };
+  for (let seed = 1; seed <= 300; seed++) {
+    const r = simulateGame(A, B, {}, { seed });
+    const entries = SL.SLOTS.map(sl => SL.slotEntry(r.score, sl));
+    assert.ok(entries.every(Boolean), 'every court has a scoreline');
+    const tot = SL.totalsFrom(entries);
+    assert.equal(tot.homeE, r.home.E); assert.equal(tot.awayE, r.away.E);
+    assert.equal(tot.homeH, r.home.H); assert.equal(tot.awayH, r.away.H);
+    let dh = 0, da = 0;
+    SL.SLOTS.forEach((sl, i) => {
+      const e = entries[i], c = SL.checkEntry(sl, e.s, !!e.u);
+      assert.ok(!c.error, `${sl.key} ${JSON.stringify(e)}: ${c.error}`);
+      if (sl.sub != null) { if (c.winner === 'home') dh++; if (c.winner === 'away') da++; return; }
+      if (e.u) assert.equal(r.homeLine[sl.court], null);
+      else assert.equal(r.homeLine[sl.court], c.winner === 'home' ? 1 : 0);
+    });
+    assert.equal(Math.max(dh, da), 2); assert.equal(r.homeLine[0], dh > da ? 1 : 0);
+  }
+  const p = SL.parseLine('6-4, 6-7(5), 7-5');
+  assert.deepEqual(SL.toHomeAway(p.sets, false), [[4, 6], [7, 6, 5], [5, 7]]);
+  assert.equal(SL.checkEntry(SL.SLOTS[3], SL.toHomeAway(p.sets, false), false).winner, 'away');
+  assert.equal(SL.lineText({ s: [[4, 6], [7, 6, 5], [5, 7]] }, false), '6-4, 6-7(5), 7-5');
+  assert.ok(SL.checkEntry(SL.SLOTS[3], [[6, 5]], false).error);
+  assert.ok(SL.checkEntry(SL.SLOTS[0], [[6, 4], [6, 2]], false).error, 'a doubles match is one set');
+  assert.equal(SL.checkEntry(SL.SLOTS[5], [[6, 4], [2, 3]], true).winner, null);
+  assert.ok(SL.parseLine('6-4, x').error);
+  console.log('  scorelines ok');
+}
