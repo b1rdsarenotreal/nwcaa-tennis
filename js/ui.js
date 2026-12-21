@@ -1,17 +1,17 @@
 // Shared UI state and pieces used by every page: the league, saving,
 // team labels and logos, game cards, and the game editor.
 
-import { saveLeague } from './store.js?v=20261214174523';
-import { logoFor } from './logos.js?v=20261214174523';
-import { LOGO_ALIASES } from './data.js?v=20261214174523';
-import { ovr, winProbability, COURTS, courtName, POINTS_TO_WIN } from './sim.js?v=20261214174523';
-import { records, isFinal, winnerOf, sameConf } from './standings.js?v=20261214174523';
-import { latestPoll, pollRankMap } from './polls.js?v=20261214174523';
-import { afterChange, applyResult, clearResult, simResult, deleteGame, weekName, estimateHE } from './league.js?v=20261214174523';
-import { regWeeksOf, shownSeed, regionalSeed, mcwsVenue, gameVenue } from './postseason.js?v=20261214174523';
-import { DAY_ORDER } from './schedule.js?v=20261214174523';
-import { esc } from './util.js?v=20261214174523';
-import { SLOTS, slotEntry, toScore, checkEntry, totalsFrom, parseLine, toHomeAway, lineText, setsWon, leader, SETS_IN_LINE } from './scoreline.js?v=20261214174523';
+import { saveLeague } from './store.js?v=20261220163241';
+import { logoFor } from './logos.js?v=20261220163241';
+import { LOGO_ALIASES } from './data.js?v=20261220163241';
+import { ovr, winProbability, COURTS, courtName, POINTS_TO_WIN } from './sim.js?v=20261220163241';
+import { records, isFinal, winnerOf, sameConf } from './standings.js?v=20261220163241';
+import { latestPoll, pollRankMap } from './polls.js?v=20261220163241';
+import { afterChange, applyResult, clearResult, simResult, deleteGame, weekName, estimateHE } from './league.js?v=20261220163241';
+import { regWeeksOf, shownSeed, regionalSeed, mcwsVenue, gameVenue } from './postseason.js?v=20261220163241';
+import { DAY_ORDER } from './schedule.js?v=20261220163241';
+import { esc } from './util.js?v=20261220163241';
+import { SLOTS, slotEntry, toScore, checkEntry, totalsFrom, parseLine, toHomeAway, lineText, setsWon, leader, SETS_IN_LINE } from './scoreline.js?v=20261220163241';
 
 // Logo files in this app (img/conf/) carry this release's version, like the
 // scripts do, so a redrawn logo shows right away instead of a cached copy.
@@ -469,7 +469,7 @@ function editGame(id, { isNew = false } = {}) {
       <div class="row"><label class="check"><input type="checkbox" id="m-neutral" ${g.neutral ? 'checked' : ''}> Neutral site</label>
         <label class="check"><input type="checkbox" id="m-conf" ${g.confGame ? 'checked' : ''}> Conference match</label></div>` : ''}
       <div class="table-wrap"><div class="lsgrid" id="m-grid"></div></div>
-      <div class="sl-edit"><div class="small muted">Scores (optional): away team first, like <b>6-4, 3-6, 7-6(5)</b> (the tiebreak loser\x27s points in brackets); add <b>unf</b> for a match stopped once the dual was won. Each one fills its column above.</div><div class="sl-grid" id="m-lines"></div></div>
+      <div class="sl-edit"><div class="small muted">Set scores (optional): the games each player or pair won in each set, one box each (Tab moves along). After a tiebreak, put the loser\x27s points in brackets in the 6\x27s box, like <b>6(5)</b>; tick <b>unf.</b> for a match stopped once the dual was won. A finished match fills its column above.</div><div class="slc-wrap" id="m-lines"></div></div>
       <div class="row"><button class="btn sm" id="m-est" title="Fill sets and games from the courts">🎾 Estimate</button>
         <span class="small muted">For each court enter 1 for its winner and 0 for its loser: the doubles point (D), then singles 1 to 6. The first team to four points wins; leave the courts stopped after that blank. Sets and games left blank are estimated when you save.</span></div>
       <div id="m-preview"></div>
@@ -549,12 +549,36 @@ function editGame(id, { isNew = false } = {}) {
   };
   drawGrid(); refresh();
 
-  // Scorelines, typed away team first (the top row): each box that parses
-  // sets its column above. Kept on the game as `g.score` (js/scoreline.js).
-  const lineVal = SLOTS.map(sl => {
-    const e = isFinal(g) ? slotEntry(g.score, sl) : null;
-    return e ? e.s.map(([h, a, tb]) => `${a}-${h}${tb != null ? `(${tb})` : ''}`).join(', ') + (e.u ? ' unf' : '') : '';
-  });
+  // Set scores, a box per player or pair per set (the owner's ask, Dec.
+  // 2026): `cells[i]` keeps what's typed for court box i ({ a: [...], h:
+  // [...], u }); `lineVal[i]` is the same as a scoreline, away first
+  // ("6-4, 6-7(5) unf"), for `parseLine`. A finished match sets its column
+  // above. Kept on the game as `g.score` (js/scoreline.js).
+  const setsOf = sl => (sl.sub != null ? 1 : 3);
+  const cellsFrom = (e, sl) => {
+    const c = { a: Array(setsOf(sl)).fill(''), h: Array(setsOf(sl)).fill(''), u: !!e?.u };
+    (e?.s || []).forEach(([h, a, tb], k) => {
+      if (k >= c.a.length) return;
+      const lo = tb != null ? (h < a ? 'h' : 'a') : null;
+      c.a[k] = `${a}${lo === 'a' ? `(${tb})` : ''}`; c.h[k] = `${h}${lo === 'h' ? `(${tb})` : ''}`;
+    });
+    return c;
+  };
+  const cells = SLOTS.map(sl => cellsFrom(isFinal(g) ? slotEntry(g.score, sl) : null, sl));
+  const BOX = /^(\d{1,2})(?:\((\d{1,2})\))?$/;
+  const lineOf = c => {
+    const toks = [];
+    c.a.forEach((av, k) => {
+      const x = String(av).trim(), y = String(c.h[k]).trim();
+      if (!x && !y) return;
+      const mx = BOX.exec(x), my = BOX.exec(y);
+      if (!mx || !my) { toks.push(`${x || '?'}-${y || '?'}`); return; }
+      const tb = mx[2] ?? my[2];
+      toks.push(`${mx[1]}-${my[1]}${tb != null ? `(${tb})` : ''}`);
+    });
+    return toks.length ? toks.join(', ') + (c.u ? ' unf' : '') : '';
+  };
+  const lineVal = cells.map(lineOf);
   // A box's entry ({ s, u } in home-away order) and winner, or an error.
   const readSlot = i => {
     const p = parseLine(lineVal[i]);
@@ -585,14 +609,40 @@ function editGame(id, { isNew = false } = {}) {
     return { home: r2.winner === 'home' ? 1 : 0, away: r2.winner === 'away' ? 1 : 0 };
   };
   const drawLines = () => {
-    $('#m-lines', modal).innerHTML = SLOTS.map((sl, i) => `<label class="sl-box" title="${esc(sl.name)}"><span>${esc(sl.key)}</span><input type="text" autocomplete="off" data-slot="${i}" value="${esc(lineVal[i])}" aria-label="${esc(sl.name)} score"></label>`).join('');
-    $$('#m-lines input', modal).forEach(inp => (inp.oninput = () => {
-      const i = Number(inp.dataset.slot);
-      lineVal[i] = inp.value; source = 'manual';
-      const r2 = readSlot(i);
-      inp.classList.toggle('bad', !!r2?.error); inp.title = r2?.error || '';
+    const t = cur(), ab = n => esc(teamInfo(n)?.abbr || n || '');
+    $('#m-lines', modal).innerHTML = SLOTS.map((sl, i) => {
+      const c = cells[i], k = setsOf(sl);
+      const boxes = side => c[side].map((v, j) => `<input type="text" autocomplete="off" maxlength="5" data-slot="${i}" data-side="${side}" data-set="${j}" value="${esc(v)}" aria-label="${esc(sl.name)} ${side === 'a' ? 'away' : 'home'} set ${j + 1}">`).join('');
+      return `<div class="slc" data-slot="${i}" style="--sets:${k}">
+        <div class="slc-hd"><b title="${esc(sl.name)}">${esc(sl.key)}</b>${k > 1 ? Array.from({ length: k }, (_, j) => `<span>${j + 1}</span>`).join('') : '<span>Set</span>'}</div>
+        <div class="slc-row"><span class="slc-t">${ab(t.away)}</span>${boxes('a')}</div>
+        <div class="slc-row"><span class="slc-t">${ab(t.home)}</span>${boxes('h')}</div>
+        <label class="slc-u"><input type="checkbox" data-slot="${i}" data-unf${c.u ? ' checked' : ''}> unf.</label>
+      </div>`;
+    }).join('');
+    const update = i => {
+      lineVal[i] = lineOf(cells[i]); source = 'manual';
       const col = columnFrom(i);
       if (col) { readGrid(); values.home[col.court] = col.home ?? ''; values.away[col.court] = col.away ?? ''; drawGrid(); }
+    };
+    // A court's red outline waits until the cursor leaves it, so a set
+    // half typed in isn't flagged.
+    const flag = i => {
+      const box = $(`.slc[data-slot="${i}"]`, modal), r2 = readSlot(i);
+      box.classList.toggle('bad', !!r2?.error); box.title = r2?.error || '';
+    };
+    $$('#m-lines input[data-set]', modal).forEach(inp => (inp.oninput = () => {
+      const i = Number(inp.dataset.slot);
+      cells[i][inp.dataset.side][Number(inp.dataset.set)] = inp.value;
+      update(i);
+      if (!readSlot(i)?.error) flag(i);
+    }));
+    $$('#m-lines input[data-unf]', modal).forEach(inp => (inp.onchange = () => {
+      const i = Number(inp.dataset.slot);
+      cells[i].u = inp.checked; update(i); flag(i);
+    }));
+    $$('#m-lines .slc', modal).forEach(box => box.addEventListener('focusout', e => {
+      if (!box.contains(e.relatedTarget)) flag(Number(box.dataset.slot));
     }));
   };
   drawLines();
@@ -621,7 +671,7 @@ function editGame(id, { isNew = false } = {}) {
     values.home = res.homeLine.map(v => (v === null ? '' : v));
     Object.assign(values, { awayH: res.away.H, awayE: res.away.E, homeH: res.home.H, homeE: res.home.E });
     source = 'sim'; autoHE = true;
-    SLOTS.forEach((sl, i) => { const e = slotEntry(res.score, sl); lineVal[i] = e ? e.s.map(([h, a, tb]) => `${a}-${h}${tb != null ? `(${tb})` : ''}`).join(', ') + (e.u ? ' unf' : '') : ''; });
+    SLOTS.forEach((sl, i) => { cells[i] = cellsFrom(slotEntry(res.score, sl), sl); lineVal[i] = lineOf(cells[i]); });
     drawLines();
     drawGrid(); refresh();
   };

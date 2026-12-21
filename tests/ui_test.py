@@ -77,14 +77,25 @@ with sync_playwright() as p:
     # Scorelines typed in (away first): each fills its column, a bad one is
     # refused, and the box score prints them from the winner's side.
     pg.locator(".game:not(.final)[data-game]").first.click(); pg.wait_for_timeout(200)
-    lines = ['6-3', '4-6', '6-4', '6-2, 6-4', '3-6, 6-7(4)', '6-1, 6-1', '7-5, 2-6, 6-3', '4-6, 2-3 unf', '6-4, 3-3 unf']
-    assert pg.locator("#m-lines input").count() == len(lines)
-    for i, v in enumerate(lines): pg.fill(f'#m-lines input[data-slot="{i}"]', v)
-    pg.fill('#m-lines input[data-slot="0"]', '6-5, 6-4')
-    assert pg.locator('#m-lines input.bad').count() == 1, "a bad set is marked"
+    # A box per player or pair per set (the owner's ask, Dec. 2026): away
+    # row, then home; a tiebreak's loser's points in brackets in the 6's box.
+    lines = [[("6", "3")], [("4", "6")], [("6", "4")], [("6", "2"), ("6", "4")], [("3", "6"), ("6(4)", "7")], [("6", "1"), ("6", "1")], [("7", "5"), ("2", "6"), ("6", "3")], [("4", "6"), ("2", "3")], [("6", "4"), ("3", "3")]]
+    assert pg.locator("#m-lines .slc").count() == len(lines)
+    assert pg.locator('#m-lines .slc[data-slot="0"] input[data-set]').count() == 2, "a doubles match is one set"
+    assert pg.locator('#m-lines .slc[data-slot="3"] input[data-set]').count() == 6, "singles: three sets"
+    def put(i, sets):
+        for j, (a, h) in enumerate(sets):
+            pg.fill(f'#m-lines input[data-slot="{i}"][data-side="a"][data-set="{j}"]', a)
+            pg.fill(f'#m-lines input[data-slot="{i}"][data-side="h"][data-set="{j}"]', h)
+    for i, v in enumerate(lines): put(i, v)
+    for i in (7, 8): pg.check(f'#m-lines input[data-unf][data-slot="{i}"]')
+    order = pg.evaluate("[...document.querySelectorAll('#m-lines .slc[data-slot=\"3\"] input[data-set]')].map(i => i.dataset.side + i.dataset.set).join(' ')")
+    assert order == "a0 a1 a2 h0 h1 h2", order
+    put(0, [("6", "5")]); pg.locator('#m-lines input[data-slot="4"][data-side="a"][data-set="0"]').focus()
+    assert pg.locator('#m-lines .slc.bad').count() == 1, "a bad set is marked"
     pg.click("#m-save"); pg.wait_for_timeout(150)
     assert "finished set" in pg.locator("#toast").inner_text(), pg.locator("#toast").inner_text()
-    pg.fill('#m-lines input[data-slot="0"]', lines[0])
+    put(0, lines[0])
     shot(pg, "b-lines")
     pg.click("#m-save"); pg.wait_for_timeout(200)
     assert "saved" in pg.locator("#toast").inner_text(), pg.locator("#toast").inner_text()

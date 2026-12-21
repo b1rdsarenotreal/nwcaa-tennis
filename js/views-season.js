@@ -1,17 +1,17 @@
 // Season pages: home, schedule, standings, rankings and postseason.
 
-import { ctx, S, app, modal, $, $$, esc, toast, changed, persist, cache, team, teamOptions, teamNames, confLogo, confHref, confColor, confInfo, gameCard, compactCard, placeholderCard, bindGameCards, openGame, resultText, DAY_NAMES, readableOn, teamInfo, logoImg, teamHref, seasonLabel } from './ui.js?v=20261214174523';
-import { partnersOf } from './partners.js?v=20261214174523';
-import { isFinal, winnerOf, records, rpi, confStandings, conferences, regSeasonChamp, regSeasonChamps, TIEBREAKERS, quadrants, quadCuts, isIndependent, INDEPENDENT, rating, indexName, kpi, usesKpi } from './standings.js?v=20261214174523';
-import { latestPoll, generatePoll, pollRankMap, pollSizeOf, VOTER_PANEL, voterStyle, votersOf, addRandomVoter, removeVoter, pollTies, tieLabel } from './polls.js?v=20261214174523';
-import { ovr } from './sim.js?v=20261214174523';
-import { simGames, addGame, weekName } from './league.js?v=20261214174523';
-import { confClashes, CONF_FORMATS, confFormatName, confKind , regionalFirstRound, isCustomFormat, customBracketOf, nodeTeams as cbNodeTeams, nodeNeeded as cbNeeded, refLabel as cbRefLabel, podHostText } from './postseason.js?v=20261214174523';
-import { bracketLibrary, onBracketLibraryLoaded } from './bracket-library.js?v=20261214174523';
-import { poolStandings, DAYS as CB_DAYS, DAY_NAMES as CB_DAY_NAMES, condState as cbCondState } from './custom-bracket.js?v=20261214174523';
-import { COMMITTEE_TIERS, gameVenue, COMMITTEE_SHORT, committeeSheet, compareTeams, mcwsVenue, postWeeks, regWeeksOf, ncaaConfig, hasSupers, noRegionals, fieldSize, wsTeams, formatSummary, shownSeed, shownNationalSeed, postseasonBonus, defaultConfTourneySize, confTourneySeeds, reseedConfTourney, proposeField, lockField, pods, nodeTeams, nodeNeeded, runnerUp, committeeOrder, autoBids, refLabel, setConfFormat, ensureLayout, confHost, setConfHost, mcwsHistory, selectionBoard, setAtLarge, confirmField, unconfirmField, bracketology, BRACKETOLOGY_FROM_WEEK } from './postseason.js?v=20261214174523';
-import { fmtPct, hashStr } from './util.js?v=20261214174523';
-import { DAY_ORDER, CONF_WEEKENDS, applyConfWeekend } from './schedule.js?v=20261214174523';
+import { ctx, S, app, modal, $, $$, esc, toast, changed, persist, cache, team, teamOptions, teamNames, confLogo, confHref, confColor, confInfo, gameCard, compactCard, placeholderCard, bindGameCards, openGame, resultText, DAY_NAMES, readableOn, teamInfo, logoImg, teamHref, seasonLabel } from './ui.js?v=20261220163241';
+import { partnersOf } from './partners.js?v=20261220163241';
+import { isFinal, winnerOf, records, rpi, confStandings, conferences, regSeasonChamp, regSeasonChamps, TIEBREAKERS, quadrants, quadCuts, isIndependent, INDEPENDENT, rating, indexName, kpi, usesKpi } from './standings.js?v=20261220163241';
+import { latestPoll, generatePoll, pollRankMap, pollSizeOf, VOTER_PANEL, voterStyle, votersOf, addRandomVoter, removeVoter, pollTies, tieLabel } from './polls.js?v=20261220163241';
+import { ovr } from './sim.js?v=20261220163241';
+import { simGames, addGame, weekName } from './league.js?v=20261220163241';
+import { confClashes, CONF_FORMATS, confFormatName, confKind , regionalFirstRound, isCustomFormat, customBracketOf, nodeTeams as cbNodeTeams, nodeNeeded as cbNeeded, refLabel as cbRefLabel, podHostText } from './postseason.js?v=20261220163241';
+import { bracketLibrary, onBracketLibraryLoaded } from './bracket-library.js?v=20261220163241';
+import { poolStandings, DAYS as CB_DAYS, DAY_NAMES as CB_DAY_NAMES, condState as cbCondState } from './custom-bracket.js?v=20261220163241';
+import { COMMITTEE_TIERS, gameVenue, COMMITTEE_SHORT, committeeSheet, compareTeams, mcwsVenue, postWeeks, regWeeksOf, ncaaConfig, hasSupers, noRegionals, fieldSize, wsTeams, formatSummary, shownSeed, shownNationalSeed, postseasonBonus, defaultConfTourneySize, confTourneySeeds, reseedConfTourney, proposeField, lockField, pods, nodeTeams, nodeNeeded, runnerUp, committeeOrder, autoBids, refLabel, setConfFormat, ensureLayout, confHost, setConfHost, mcwsHistory, selectionBoard, setAtLarge, confirmField, unconfirmField, bracketology, BRACKETOLOGY_FROM_WEEK } from './postseason.js?v=20261220163241';
+import { fmtPct, hashStr } from './util.js?v=20261220163241';
+import { DAY_ORDER, CONF_WEEKENDS, applyConfWeekend } from './schedule.js?v=20261220163241';
 // Win or loss for a team (no ties in this sport).
 const resultFor = (g, t) => (winnerOf(g) === t ? 'W' : 'L');
 

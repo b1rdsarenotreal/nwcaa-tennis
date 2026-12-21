@@ -1324,3 +1324,15 @@ h2, h3 { font-weight: 800; letter-spacing: .02em; }
 .sl-box span { width: 24px; font-size: 11px; font-weight: 700; color: var(--muted); }
 .sl-box input { flex: 1; min-width: 0; font-variant-numeric: tabular-nums; }
 .sl-box input.bad { border-color: #d33; background: color-mix(in srgb, #d33 8%, transparent); }
+/* Set-score boxes in the editor (the owner's ask, Dec. 2026): a small
+   scoreboard per court, a box per player or pair per set. */
+.slc-wrap { display: grid; grid-template-columns: repeat(auto-fill, minmax(176px, 1fr)); gap: 8px; }
+.slc { border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; display: flex; flex-direction: column; gap: 3px; }
+.slc.bad { border-color: #d33; background: color-mix(in srgb, #d33 6%, transparent); }
+.slc-hd, .slc-row { display: grid; grid-template-columns: 44px repeat(var(--sets), 36px); gap: 4px; align-items: center; }
+.slc-hd { font-size: 11px; color: var(--muted); }
+.slc-hd b { color: var(--ink, inherit); font-size: 12px; }
+.slc-hd span { text-align: center; }
+.slc-t { font-size: 12px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.slc-row input { width: 36px; padding: 4px 2px; text-align: center; font-variant-numeric: tabular-nums; }
+.slc-u { font-size: 11px; color: var(--muted); display: flex; align-items: center; gap: 4px; }
