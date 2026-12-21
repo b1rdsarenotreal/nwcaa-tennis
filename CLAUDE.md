@@ -58,8 +58,8 @@ here aren't ported there, or theirs here, unless the owner asks.
   …six singles]`, each `{ s: [[home, away, tiebreak loser's points?]…], u }`,
   `u` for a match stopped once the dual was won). The simulator writes them;
   the score editor takes them in boxes (the owner's ask, Dec. 2026: a small
-  scoreboard per court, away row then home, a box per set, Tab moving
-  along; a tiebreak's loser's points in brackets in the 6's box, "6(5)";
+  scoreboard per court, the team logos down the side, a box per set, Tab
+  going down a set and then up to the next, as in the other score boxes; a tiebreak's loser's points in brackets in the 6's box, "6(5)";
   an "unf." tick for a stopped match), a finished match filling its column;
   the box score prints
   them from the winner's side ("SC d. PRIN 6-2, 6-4"). Hand entries without

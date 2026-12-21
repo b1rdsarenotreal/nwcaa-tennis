@@ -1,17 +1,17 @@
 // Shared UI state and pieces used by every page: the league, saving,
 // team labels and logos, game cards, and the game editor.
 
-import { saveLeague } from './store.js?v=20261220163241';
-import { logoFor } from './logos.js?v=20261220163241';
-import { LOGO_ALIASES } from './data.js?v=20261220163241';
-import { ovr, winProbability, COURTS, courtName, POINTS_TO_WIN } from './sim.js?v=20261220163241';
-import { records, isFinal, winnerOf, sameConf } from './standings.js?v=20261220163241';
-import { latestPoll, pollRankMap } from './polls.js?v=20261220163241';
-import { afterChange, applyResult, clearResult, simResult, deleteGame, weekName, estimateHE } from './league.js?v=20261220163241';
-import { regWeeksOf, shownSeed, regionalSeed, mcwsVenue, gameVenue } from './postseason.js?v=20261220163241';
-import { DAY_ORDER } from './schedule.js?v=20261220163241';
-import { esc } from './util.js?v=20261220163241';
-import { SLOTS, slotEntry, toScore, checkEntry, totalsFrom, parseLine, toHomeAway, lineText, setsWon, leader, SETS_IN_LINE } from './scoreline.js?v=20261220163241';
+import { saveLeague } from './store.js?v=20261220190240';
+import { logoFor } from './logos.js?v=20261220190240';
+import { LOGO_ALIASES } from './data.js?v=20261220190240';
+import { ovr, winProbability, COURTS, courtName, POINTS_TO_WIN } from './sim.js?v=20261220190240';
+import { records, isFinal, winnerOf, sameConf } from './standings.js?v=20261220190240';
+import { latestPoll, pollRankMap } from './polls.js?v=20261220190240';
+import { afterChange, applyResult, clearResult, simResult, deleteGame, weekName, estimateHE } from './league.js?v=20261220190240';
+import { regWeeksOf, shownSeed, regionalSeed, mcwsVenue, gameVenue } from './postseason.js?v=20261220190240';
+import { DAY_ORDER } from './schedule.js?v=20261220190240';
+import { esc } from './util.js?v=20261220190240';
+import { SLOTS, slotEntry, toScore, checkEntry, totalsFrom, parseLine, toHomeAway, lineText, setsWon, leader, SETS_IN_LINE } from './scoreline.js?v=20261220190240';
 
 // Logo files in this app (img/conf/) carry this release's version, like the
 // scripts do, so a redrawn logo shows right away instead of a cached copy.
@@ -469,7 +469,7 @@ function editGame(id, { isNew = false } = {}) {
       <div class="row"><label class="check"><input type="checkbox" id="m-neutral" ${g.neutral ? 'checked' : ''}> Neutral site</label>
         <label class="check"><input type="checkbox" id="m-conf" ${g.confGame ? 'checked' : ''}> Conference match</label></div>` : ''}
       <div class="table-wrap"><div class="lsgrid" id="m-grid"></div></div>
-      <div class="sl-edit"><div class="small muted">Set scores (optional): the games each player or pair won in each set, one box each (Tab moves along). After a tiebreak, put the loser\x27s points in brackets in the 6\x27s box, like <b>6(5)</b>; tick <b>unf.</b> for a match stopped once the dual was won. A finished match fills its column above.</div><div class="slc-wrap" id="m-lines"></div></div>
+      <div class="sl-edit"><div class="small muted">Set scores (optional): the games each player or pair won in each set, one box each (Tab goes down, then on to the next set). After a tiebreak, put the loser\x27s points in brackets in the 6\x27s box, like <b>6(5)</b>; tick <b>unf.</b> for a match stopped once the dual was won. A finished match fills its column above.</div><div class="slc-wrap" id="m-lines"></div></div>
       <div class="row"><button class="btn sm" id="m-est" title="Fill sets and games from the courts">🎾 Estimate</button>
         <span class="small muted">For each court enter 1 for its winner and 0 for its loser: the doubles point (D), then singles 1 to 6. The first team to four points wins; leave the courts stopped after that blank. Sets and games left blank are estimated when you save.</span></div>
       <div id="m-preview"></div>
@@ -609,14 +609,16 @@ function editGame(id, { isNew = false } = {}) {
     return { home: r2.winner === 'home' ? 1 : 0, away: r2.winner === 'away' ? 1 : 0 };
   };
   const drawLines = () => {
-    const t = cur(), ab = n => esc(teamInfo(n)?.abbr || n || '');
+    const t = cur();
     $('#m-lines', modal).innerHTML = SLOTS.map((sl, i) => {
       const c = cells[i], k = setsOf(sl);
-      const boxes = side => c[side].map((v, j) => `<input type="text" autocomplete="off" maxlength="5" data-slot="${i}" data-side="${side}" data-set="${j}" value="${esc(v)}" aria-label="${esc(sl.name)} ${side === 'a' ? 'away' : 'home'} set ${j + 1}">`).join('');
+      // Column by column, so Tab goes down (away, then home) and then up and
+      // to the next set, as in the other score boxes (the owner's ask, Dec. 2026).
+      const box = (side, j) => `<input type="text" autocomplete="off" maxlength="5" data-slot="${i}" data-side="${side}" data-set="${j}" value="${esc(c[side][j])}" aria-label="${esc(sl.name)} ${side === 'a' ? 'away' : 'home'} set ${j + 1}">`;
+      const logo = n => `<span class="slc-t" title="${esc(n || '')}">${logoImg(teamInfo(n), 22)}</span>`;
+      const cols = Array.from({ length: k }, (_, j) => `<span class="slc-n">${k > 1 ? j + 1 : 'Set'}</span>${box('a', j)}${box('h', j)}`).join('');
       return `<div class="slc" data-slot="${i}" style="--sets:${k}">
-        <div class="slc-hd"><b title="${esc(sl.name)}">${esc(sl.key)}</b>${k > 1 ? Array.from({ length: k }, (_, j) => `<span>${j + 1}</span>`).join('') : '<span>Set</span>'}</div>
-        <div class="slc-row"><span class="slc-t">${ab(t.away)}</span>${boxes('a')}</div>
-        <div class="slc-row"><span class="slc-t">${ab(t.home)}</span>${boxes('h')}</div>
+        <div class="slc-grid"><b class="slc-n" title="${esc(sl.name)}">${esc(sl.key)}</b>${logo(t.away)}${logo(t.home)}${cols}</div>
         <label class="slc-u"><input type="checkbox" data-slot="${i}" data-unf${c.u ? ' checked' : ''}> unf.</label>
       </div>`;
     }).join('');

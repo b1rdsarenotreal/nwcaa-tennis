@@ -1336,3 +1336,11 @@ h2, h3 { font-weight: 800; letter-spacing: .02em; }
 .slc-t { font-size: 12px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .slc-row input { width: 36px; padding: 4px 2px; text-align: center; font-variant-numeric: tabular-nums; }
 .slc-u { font-size: 11px; color: var(--muted); display: flex; align-items: center; gap: 4px; }
+/* The set boxes column by column (Tab: down, then up and right), team logos
+   in place of names (the owner's ask, Dec. 2026). */
+.slc-grid { display: grid; grid-template-rows: auto auto auto; grid-auto-flow: column; grid-auto-columns: 36px; grid-template-columns: 34px; gap: 4px; align-items: center; justify-items: center; }
+.slc-n { font-size: 11px; color: var(--muted); }
+.slc-grid b.slc-n { color: var(--ink, inherit); font-size: 12px; }
+.slc-grid input { width: 36px; padding: 4px 2px; text-align: center; font-variant-numeric: tabular-nums; }
+.slc-t { display: flex; align-items: center; justify-content: center; }
+.slc-t img, .slc-t .tbadge { border-radius: 5px; }

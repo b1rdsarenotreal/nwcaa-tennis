@@ -11,10 +11,10 @@
 // Duke and Virginia 89 ... Delaware State 48. Minnesota Duluth is a Division II
 // program in real life.
 
-import { DEFAULT_LOGOS } from './logo-import.js?v=20261220163241';
-import { foundingChanges, playsHere } from './founding.js?v=20261220163241';
+import { DEFAULT_LOGOS } from './logo-import.js?v=20261220190240';
+import { foundingChanges, playsHere } from './founding.js?v=20261220190240';
 // For the tests: the same module instance the app uses.
-export { setFounding } from './founding.js?v=20261220163241';
+export { setFounding } from './founding.js?v=20261220190240';
 
 export const START_YEAR = 2030;
 

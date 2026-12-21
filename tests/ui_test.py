@@ -90,7 +90,7 @@ with sync_playwright() as p:
     for i, v in enumerate(lines): put(i, v)
     for i in (7, 8): pg.check(f'#m-lines input[data-unf][data-slot="{i}"]')
     order = pg.evaluate("[...document.querySelectorAll('#m-lines .slc[data-slot=\"3\"] input[data-set]')].map(i => i.dataset.side + i.dataset.set).join(' ')")
-    assert order == "a0 a1 a2 h0 h1 h2", order
+    assert order == "a0 h0 a1 h1 a2 h2", order  # down, then up and right
     put(0, [("6", "5")]); pg.locator('#m-lines input[data-slot="4"][data-side="a"][data-set="0"]').focus()
     assert pg.locator('#m-lines .slc.bad').count() == 1, "a bad set is marked"
     pg.click("#m-save"); pg.wait_for_timeout(150)
